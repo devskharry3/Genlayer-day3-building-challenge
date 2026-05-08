@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Optimistic AI Consensus — GenLayer Day 3</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+* , *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #05080f;
+  --surface: #0c1220;
+  --surface2: #111827;
+  --border: rgba(255,255,255,0.07);
+  --accent: #00FFC2;
+  --accent2: #FF6B35;
+  --accent3: #7B61FF;
+  --white: #F0EEE8;
+  --muted: #6B7280;
+  --playfair: 'Playfair Display', serif;
+  --grotesk: 'Space Grotesk', sans-serif;
+  --mono: 'IBM Plex Mono', monospace;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--white);
+  font-family: var(--grotesk);
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* CUSTOM CURSOR */
+.cursor {
+  width: 8px; height: 8px;
+  background: var(--accent);
+  border-radius: 50%;
+  position: fixed;
+  pointer-events: none;
+  z-index: 9999;
+  transition: transform 0.1s;
+  mix-blend-mode: screen;
+}
+.cursor-ring {
+  width: 32px; height: 32px;
+  border: 1px solid rgba(0,255,194,0.4);
+  border-radius: 50%;
+  position: fixed;
+  pointer-events: none;
+  z-index: 9998;
+  transition: all 0.15s ease;
+  mix-blend-mode: screen;
+}
+
+/* NAV */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.25rem 3rem;
+  background: rgba(5,8,15,0.8);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+}
+
+.nav-left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.nav-dot {
+  width: 8px; height: 8px;
+  background: var(--accent);
+  border-radius: 50%;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.8); }
+}
+
+.nav-brand {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--accent);
+  letter-spacing: 0.1em;
+}
+
+.nav-logo {
+  height: 22px;
+  width: auto;
+  display: block;
+}
+
+.nav-right {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+
+/* HERO */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 8rem 2rem 4rem;
+  position: relative;
+  overflow: hidden;
+}
+
+/* ANIMATED GRID BG */
+.grid-bg {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0,255,194,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,255,194,0.03) 1px, transparent 1px);
+  background-size: 60px 60px;
+  animation: gridMove 20s linear infinite;
+}
+
+@keyframes gridMove {
+  from { transform: translateY(0); }
+  to { transform: translateY(60px); }
+}
+
+/* ORBITING NODES ANIMATION */
+.orbit-container {
+  position: absolute;
+  width: 500px; height: 500px;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  opacity: 0.15;
+  pointer-events: none;
+}
+
+.orbit {
+  position: absolute;
+  border: 1px solid rgba(0,255,194,0.3);
+  border-radius: 50%;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.orbit-1 { width: 200px; height: 200px; animation: spin 8s linear infinite; }
+.orbit-2 { width: 320px; height: 320px; animation: spin 14s linear infinite reverse; }
+.orbit-3 { width: 460px; height: 460px; animation: spin 20s linear infinite; }
+
+@keyframes spin {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+.orbit-node {
+  position: absolute;
+  width: 8px; height: 8px;
+  background: var(--accent);
+  border-radius: 50%;
+  top: 0; left: 50%;
+  transform: translateX(-50%) translateY(-50%);
+  box-shadow: 0 0 10px var(--accent);
+}
+
+.orbit-node-2 {
+  background: var(--accent2);
+  box-shadow: 0 0 10px var(--accent2);
+  top: auto; bottom: 0;
+}
+
+.orbit-node-3 {
+  background: var(--accent3);
+  box-shadow: 0 0 10px var(--accent3);
+  top: 50%; left: 0;
+  transform: translateY(-50%) translateX(-50%);
+}
+
+.hero-eyebrow {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 2rem;
+  opacity: 0;
+  animation: fadeUp 0.6s 0.2s forwards;
+}
+
+.hero h1 {
+  font-family: var(--playfair);
+  font-size: clamp(42px, 7vw, 90px);
+  font-weight: 700;
+  line-height: 1.05;
+  margin-bottom: 1.5rem;
+  opacity: 0;
+  animation: fadeUp 0.7s 0.35s forwards;
+}
+
+.hero h1 .italic { font-style: italic; color: var(--accent); }
+.hero h1 .outline {
+  -webkit-text-stroke: 1px rgba(255,255,255,0.3);
+  color: transparent;
+}
+
+.hero-sub {
+  font-size: 18px;
+  color: var(--muted);
+  max-width: 600px;
+  line-height: 1.75;
+  margin-bottom: 3rem;
+  opacity: 0;
+  animation: fadeUp 0.7s 0.5s forwards;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(0,255,194,0.08);
+  border: 1px solid rgba(0,255,194,0.2);
+  border-radius: 100px;
+  padding: 10px 20px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--accent);
+  letter-spacing: 0.06em;
+  opacity: 0;
+  animation: fadeUp 0.7s 0.65s forwards;
+}
+
+.badge-dot {
+  width: 6px; height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* PROBLEM SECTION */
+.problem-section {
+  padding: 6rem 3rem;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.section-tag {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: var(--accent2);
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+}
+
+.section-h2 {
+  font-family: var(--playfair);
+  font-size: clamp(32px, 4vw, 56px);
+  font-weight: 700;
+  line-height: 1.1;
+  margin-bottom: 1.5rem;
+}
+
+.section-h2 em { font-style: italic; color: var(--accent); }
+
+.section-body {
+  font-size: 17px;
+  color: var(--muted);
+  line-height: 1.8;
+  max-width: 640px;
+  margin-bottom: 3rem;
+}
+
+/* PROBLEM CARDS */
+.problem-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.problem-card {
+  background: var(--surface);
+  padding: 2rem;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.5s, transform 0.5s;
+}
+
+.problem-card.visible { opacity: 1; transform: translateY(0); }
+.problem-card:nth-child(2) { transition-delay: 0.1s; }
+.problem-card:nth-child(3) { transition-delay: 0.2s; }
+.problem-card:hover { background: var(--surface2); }
+
+.problem-icon {
+  font-size: 28px;
+  margin-bottom: 1rem;
+}
+
+.problem-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--white);
+  margin-bottom: 0.5rem;
+}
+
+.problem-text {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+/* INTERACTIVE DEMO */
+.demo-section {
+  padding: 4rem 3rem 6rem;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.demo-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.demo-header {
+  padding: 1.5rem 2rem;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface2);
+}
+
+.demo-title {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--accent);
+  letter-spacing: 0.1em;
+}
+
+.demo-controls {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.btn-run {
+  background: var(--accent);
+  color: var(--bg);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 8px 20px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  letter-spacing: 0.06em;
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+.btn-run:hover { opacity: 0.85; transform: translateY(-1px); }
+.btn-run:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+.btn-reset {
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 8px 16px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.btn-reset:hover { border-color: var(--muted); }
+
+/* CONTRACT CODE */
+.contract-pane {
+  padding: 1.5rem 2rem;
+  border-bottom: 1px solid var(--border);
+  background: rgba(0,0,0,0.3);
+}
+
+.code-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+  margin-bottom: 0.75rem;
+}
+
+.code-block {
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.7;
+  color: #abb2bf;
+}
+
+.code-kw { color: #c678dd; }
+.code-fn { color: #61afef; }
+.code-str { color: #98c379; }
+.code-comment { color: #5c6370; font-style: italic; }
+.code-accent { color: var(--accent); }
+
+/* VALIDATORS */
+.validators-pane {
+  padding: 2rem;
+}
+
+.validators-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+  margin-bottom: 1.5rem;
+  text-transform: uppercase;
+}
+
+.validators-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.validator-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem;
+  text-align: center;
+  transition: border-color 0.3s, background 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+
+.validator-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.validator-card.running::before {
+  background: radial-gradient(circle at 50% 50%, rgba(0,255,194,0.1), transparent);
+  opacity: 1;
+  animation: shimmer 1s infinite;
+}
+
+.validator-card.agreed {
+  border-color: var(--accent);
+  background: rgba(0,255,194,0.05);
+}
+
+.validator-card.disagree {
+  border-color: var(--accent2);
+  background: rgba(255,107,53,0.05);
+}
+
+@keyframes shimmer {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+
+.validator-icon {
+  font-size: 22px;
+  margin-bottom: 0.5rem;
+  display: block;
+}
+
+.validator-name {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  margin-bottom: 0.5rem;
+}
+
+.validator-status {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  min-height: 16px;
+  transition: color 0.3s;
+}
+
+.validator-card.running .validator-status { color: var(--accent); }
+.validator-card.agreed .validator-status { color: var(--accent); }
+.validator-card.disagree .validator-status { color: var(--accent2); }
+
+.validator-output {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 6px;
+  min-height: 14px;
+  line-height: 1.4;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.validator-card.agreed .validator-output,
+.validator-card.disagree .validator-output { opacity: 1; }
+
+/* CONSENSUS RESULT */
+.consensus-result {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.5s, transform 0.5s, border-color 0.5s;
+}
+
+.consensus-result.visible {
+  opacity: 1;
+  transform: translateY(0);
+  border-color: var(--accent);
+}
+
+.result-icon { font-size: 32px; }
+
+.result-text { flex: 1; }
+
+.result-title {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--accent);
+  letter-spacing: 0.1em;
+  margin-bottom: 4px;
+}
+
+.result-body {
+  font-size: 14px;
+  color: var(--white);
+  line-height: 1.5;
+}
+
+.result-hash {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+/* HOW IT WORKS STEPS */
+.steps-section {
+  padding: 6rem 3rem;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.steps-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.steps-header {
+  text-align: center;
+  margin-bottom: 5rem;
+}
+
+.steps-flow {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* CONNECTOR LINE */
+.steps-flow::before {
+  content: '';
+  position: absolute;
+  left: 39px;
+  top: 0; bottom: 0;
+  width: 1px;
+  background: linear-gradient(to bottom, var(--accent), var(--accent3), var(--accent2));
+  opacity: 0.3;
+}
+
+.step-row {
+  display: flex;
+  gap: 2rem;
+  padding: 2.5rem 0;
+  border-bottom: 1px solid var(--border);
+  opacity: 0;
+  transform: translateX(-20px);
+  transition: opacity 0.5s, transform 0.5s;
+}
+
+.step-row:last-child { border-bottom: none; }
+.step-row.visible { opacity: 1; transform: translateX(0); }
+.step-row:nth-child(2) { transition-delay: 0.1s; }
+.step-row:nth-child(3) { transition-delay: 0.2s; }
+.step-row:nth-child(4) { transition-delay: 0.3s; }
+.step-row:nth-child(5) { transition-delay: 0.4s; }
+
+.step-num-wrap {
+  width: 80px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 4px;
+}
+
+.step-circle {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent);
+  background: var(--bg);
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+}
+
+.step-circle.orange { border-color: var(--accent2); color: var(--accent2); }
+.step-circle.purple { border-color: var(--accent3); color: var(--accent3); }
+
+.step-content { flex: 1; }
+
+.step-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+
+.step-title {
+  font-family: var(--playfair);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--white);
+  margin-bottom: 0.75rem;
+  line-height: 1.2;
+}
+
+.step-body {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.7;
+  max-width: 560px;
+}
+
+.step-callout {
+  margin-top: 1rem;
+  background: rgba(0,255,194,0.05);
+  border-left: 2px solid var(--accent);
+  border-radius: 0 6px 6px 0;
+  padding: 0.75rem 1rem;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--accent);
+  line-height: 1.5;
+}
+
+.step-callout.orange {
+  background: rgba(255,107,53,0.05);
+  border-color: var(--accent2);
+  color: var(--accent2);
+}
+
+.step-callout.purple {
+  background: rgba(123,97,255,0.05);
+  border-color: var(--accent3);
+  color: var(--accent3);
+}
+
+/* WHY BRILLIANT */
+.why-section {
+  padding: 6rem 3rem;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.why-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.5rem;
+  margin-top: 3rem;
+}
+
+.why-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 2rem;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.5s, transform 0.5s, border-color 0.3s;
+}
+
+.why-card.visible { opacity: 1; transform: translateY(0); }
+.why-card:nth-child(2) { transition-delay: 0.1s; }
+.why-card:nth-child(3) { transition-delay: 0.2s; }
+.why-card:nth-child(4) { transition-delay: 0.3s; }
+.why-card:hover { border-color: rgba(0,255,194,0.3); }
+
+.why-num {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--accent);
+  letter-spacing: 0.1em;
+  margin-bottom: 1rem;
+}
+
+.why-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--white);
+  margin-bottom: 0.5rem;
+}
+
+.why-body {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+/* FOOTER */
+footer {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 3rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.footer-left {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.footer-left strong { color: var(--accent); }
+
+.footer-tags {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.ftag {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px 10px;
+}
+
+/* SCROLL FADE */
+.fade-in {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.6s, transform 0.6s;
+}
+.fade-in.visible { opacity: 1; transform: translateY(0); }
+
+@media (max-width: 768px) {
+  nav { padding: 1rem 1.5rem; }
+  .hero { padding: 7rem 1.5rem 3rem; }
+  .problem-section, .demo-section, .why-section { padding: 4rem 1.5rem; }
+  .steps-section { padding: 4rem 1.5rem; }
+  footer { padding: 2rem 1.5rem; }
+  .validators-grid { grid-template-columns: repeat(3, 1fr); }
+  body { cursor: auto; }
+  .cursor, .cursor-ring { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<nav>
+  <div class="nav-left">
+    <div class="nav-dot"></div>
+    <img
+      class="nav-logo"
+      src="https://cdn.prod.website-files.com/68108d68d0fc0cfa0c26dbc9/691359baf22648f4efd074b2_GenLayer_Logo_White_Cropped.svg"
+      alt="GenLayer logo"
+    />
+    <div class="nav-brand">OAC</div>
+  </div>
+  <div class="nav-right">DAY 03 / 30 — BUILDING FOR GENLAYER</div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="grid-bg"></div>
+  <div class="orbit-container">
+    <div class="orbit orbit-1"><div class="orbit-node"></div></div>
+    <div class="orbit orbit-2"><div class="orbit-node orbit-node-2"></div></div>
+    <div class="orbit orbit-3"><div class="orbit-node orbit-node-3"></div></div>
+  </div>
+
+  <div class="hero-eyebrow">Day 03 — The Core Innovation</div>
+  <h1>
+    Optimistic<br>
+    <span class="italic">AI</span> <span class="outline">Consensus</span>
+  </h1>
+  <p class="hero-sub">The breakthrough that makes AI on-chain possible. Here's how GenLayer solved the problem everyone said was unsolvable.</p>
+  <div class="hero-badge">
+    <div class="badge-dot"></div>
+    Interactive demo below — run it yourself
+  </div>
+</div>
+
+<!-- PROBLEM -->
+<div class="problem-section">
+  <div class="section-tag">The Problem First</div>
+  <h2 class="section-h2">Why AI on-chain<br>was <em>impossible</em> before</h2>
+  <p class="section-body">Blockchains require every node to reach the exact same result. AI is non-deterministic — run the same prompt twice and you get different words. These two things seemed fundamentally incompatible. Until GenLayer.</p>
+
+  <div class="problem-grid" id="problems">
+    <div class="problem-card">
+      <div class="problem-icon">⛓️</div>
+      <div class="problem-title">Blockchain needs determinism</div>
+      <div class="problem-text">Every validator must compute byte-for-byte identical results. If Node A says "0x1a2b" and Node B says "0x1a2c" — consensus fails. This is non-negotiable in traditional blockchains.</div>
+    </div>
+    <div class="problem-card">
+      <div class="problem-icon">🤖</div>
+      <div class="problem-title">AI is non-deterministic</div>
+      <div class="problem-text">Ask GPT "Is this news article bullish for Bitcoin?" twice and you might get "Yes, very bullish" and "Somewhat positive." Same meaning. Different words. Traditional consensus would reject this as a conflict.</div>
+    </div>
+    <div class="problem-card">
+      <div class="problem-icon">💡</div>
+      <div class="problem-title">GenLayer's insight</div>
+      <div class="problem-text">What if instead of requiring identical outputs, validators vote on whether outputs are <em>equivalent in meaning</em>? That single insight unlocks the entire design of Optimistic AI Consensus.</div>
+    </div>
+  </div>
+</div>
+
+<!-- INTERACTIVE DEMO -->
+<div class="demo-section">
+  <div class="section-tag">Live Simulation</div>
+  <h2 class="section-h2 fade-in" style="margin-bottom:2rem">See it <em>work</em></h2>
+
+  <div class="demo-wrap">
+    <div class="demo-header">
+      <div class="demo-title">// INTELLIGENT CONTRACT SIMULATION</div>
+      <div class="demo-controls">
+        <button class="btn-reset" id="resetBtn" onclick="resetDemo()">Reset</button>
+        <button class="btn-run" id="runBtn" onclick="runDemo()">▶ Run Contract</button>
+      </div>
+    </div>
+
+    <div class="contract-pane">
+      <div class="code-label">CONTRACT.PY — IS_BITCOIN_BULLISH</div>
+      <div class="code-block">
+        <span class="code-kw">class</span> <span class="code-fn">MarketSentiment</span>(IContract):<br>
+        &nbsp;&nbsp;<span class="code-kw">def</span> <span class="code-fn">is_bullish</span>(self, asset: <span class="code-accent">str</span>) -> <span class="code-accent">bool</span>:<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="code-comment"># fetch live news — no oracle needed</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;news = <span class="code-fn">web.fetch</span>(<span class="code-str">f"latest {asset} market news"</span>)<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="code-kw">return</span> <span class="code-fn">llm.call</span>(<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-str">f"Is this news bullish for {asset}? Answer YES or NO: {news}"</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;)
+      </div>
+    </div>
+
+    <div class="validators-pane">
+      <div class="validators-label">// 5 VALIDATORS — EACH RUNNING INDEPENDENTLY</div>
+      <div class="validators-grid" id="validatorGrid">
+        <div class="validator-card" id="v1">
+          <span class="validator-icon">🖥️</span>
+          <div class="validator-name">NODE-01</div>
+          <div class="validator-status" id="v1-status">Idle</div>
+          <div class="validator-output" id="v1-output"></div>
+        </div>
+        <div class="validator-card" id="v2">
+          <span class="validator-icon">🖥️</span>
+          <div class="validator-name">NODE-02</div>
+          <div class="validator-status" id="v2-status">Idle</div>
+          <div class="validator-output" id="v2-output"></div>
+        </div>
+        <div class="validator-card" id="v3">
+          <span class="validator-icon">🖥️</span>
+          <div class="validator-name">NODE-03</div>
+          <div class="validator-status" id="v3-status">Idle</div>
+          <div class="validator-output" id="v3-output"></div>
+        </div>
+        <div class="validator-card" id="v4">
+          <span class="validator-icon">🖥️</span>
+          <div class="validator-name">NODE-04</div>
+          <div class="validator-status" id="v4-status">Idle</div>
+          <div class="validator-output" id="v4-output"></div>
+        </div>
+        <div class="validator-card" id="v5">
+          <span class="validator-icon">🖥️</span>
+          <div class="validator-name">NODE-05</div>
+          <div class="validator-status" id="v5-status">Idle</div>
+          <div class="validator-output" id="v5-output"></div>
+        </div>
+      </div>
+
+      <div class="consensus-result" id="consensusResult">
+        <div class="result-icon">✅</div>
+        <div class="result-text">
+          <div class="result-title">// CONSENSUS REACHED — 4/5 VALIDATORS AGREE</div>
+          <div class="result-body">Output: <strong>YES — Bitcoin is bullish</strong> · Committed to chain</div>
+          <div class="result-hash">tx: 0x7f3a...c91b · block: #4,291,847 · gas: 0.0021 GEN</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HOW IT WORKS STEPS -->
+<div class="steps-section">
+  <div class="steps-inner">
+    <div class="steps-header fade-in">
+      <div class="section-tag" style="text-align:center">Step by step</div>
+      <h2 class="section-h2" style="text-align:center">How OAC actually <em>works</em></h2>
+    </div>
+
+    <div class="steps-flow" id="stepsFlow">
+      <div class="step-row">
+        <div class="step-num-wrap">
+          <div class="step-circle">01</div>
+        </div>
+        <div class="step-content">
+          <div class="step-label">Initiation</div>
+          <div class="step-title">You call an Intelligent Contract</div>
+          <div class="step-body">A user or dApp triggers a contract function that contains an LLM call — maybe asking "Is this insurance claim valid?" or "Did this team win the match?" The contract is submitted to the network.</div>
+          <div class="step-callout">→ Contract written in Python. LLM calls are native. No special bridge needed.</div>
+        </div>
+      </div>
+
+      <div class="step-row">
+        <div class="step-num-wrap">
+          <div class="step-circle">02</div>
+        </div>
+        <div class="step-content">
+          <div class="step-label">Execution</div>
+          <div class="step-title">Every validator runs it independently</div>
+          <div class="step-body">Multiple validator nodes each execute the contract on their own — with their own LLM instance. They can call different AI models. They fetch live data from the web. Each produces their own output.</div>
+          <div class="step-callout">→ No single point of failure. No one validator controls the result.</div>
+        </div>
+      </div>
+
+      <div class="step-row">
+        <div class="step-num-wrap">
+          <div class="step-circle orange">03</div>
+        </div>
+        <div class="step-content">
+          <div class="step-label">The Magic Part</div>
+          <div class="step-title">Validators vote on equivalence, not identity</div>
+          <div class="step-body">Node 1 says "YES — clearly bullish." Node 2 says "Affirmative, very positive signals." Node 3 says "Yes." They're all saying the same thing — just differently. Validators vote: are these outputs equivalent in meaning?</div>
+          <div class="step-callout orange">→ This is the breakthrough. Semantic agreement, not byte-for-byte matching.</div>
+        </div>
+      </div>
+
+      <div class="step-row">
+        <div class="step-num-wrap">
+          <div class="step-circle purple">04</div>
+        </div>
+        <div class="step-content">
+          <div class="step-label">Resolution</div>
+          <div class="step-title">Majority rules — result is finalized</div>
+          <div class="step-body">If enough validators agree the outputs are equivalent, consensus is reached. The result is finalized on-chain just like any other transaction. Dishonest validators who try to manipulate the result get slashed.</div>
+          <div class="step-callout purple">→ Economic incentives align honest behavior. Manipulation is costly.</div>
+        </div>
+      </div>
+
+      <div class="step-row">
+        <div class="step-num-wrap">
+          <div class="step-circle">05</div>
+        </div>
+        <div class="step-content">
+          <div class="step-label">On Chain</div>
+          <div class="step-title">Trustless AI result — forever</div>
+          <div class="step-body">The result is now immutable, transparent, and trustless. An insurance payout triggers. A prediction market resolves. An AI agent executes a trade. All without any human in the loop — verified by the network.</div>
+          <div class="step-callout">→ This is what "AI x blockchain" actually means. Not hype — architecture.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- WHY BRILLIANT -->
+<div class="why-section">
+  <div class="section-tag">Why it matters</div>
+  <h2 class="section-h2 fade-in">Four reasons this is <em>brilliant</em></h2>
+
+  <div class="why-grid" id="whyGrid">
+    <div class="why-card">
+      <div class="why-num">01 //</div>
+      <div class="why-title">No central AI authority</div>
+      <div class="why-body">Multiple validators using different AI models means no single company controls the truth. OpenAI going down doesn't stop the network. It's decentralized AI execution.</div>
+    </div>
+    <div class="why-card">
+      <div class="why-num">02 //</div>
+      <div class="why-title">Economically secured</div>
+      <div class="why-body">Validators stake GEN tokens. Disagreeing dishonestly costs them their stake. The game theory makes honest participation the rational choice — same as Ethereum's PoS.</div>
+    </div>
+    <div class="why-card">
+      <div class="why-num">03 //</div>
+      <div class="why-title">Web access built in</div>
+      <div class="why-body">Contracts can fetch live data during execution. No oracle contracts, no Chainlink integration, no trust assumptions about the data feed. The contract reads the internet directly.</div>
+    </div>
+    <div class="why-card">
+      <div class="why-num">04 //</div>
+      <div class="why-title">Upgradeable by design</div>
+      <div class="why-body">As AI models improve, the outputs get better — and the consensus mechanism still works. The protocol isn't married to one model. It's model-agnostic by design.</div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-left">Built by <strong>harry</strong> — Day 03/30 for @GenLayer</div>
+  <div class="footer-tags">
+    <span class="ftag">#GenLayer</span>
+    <span class="ftag">#OAC</span>
+    <span class="ftag">#AIxWeb3</span>
+    <span class="ftag">#BuildInPublic</span>
+  </div>
+</footer>
+
+<script>
+  // Custom cursor
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursorRing');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    cursor.style.left = mx - 4 + 'px';
+    cursor.style.top = my - 4 + 'px';
+  });
+
+  function animateRing() {
+    rx += (mx - rx) * 0.12;
+    ry += (my - ry) * 0.12;
+    ring.style.left = rx - 16 + 'px';
+    ring.style.top = ry - 16 + 'px';
+    requestAnimationFrame(animateRing);
+  }
+  animateRing();
+
+  // Intersection observer
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(el => {
+      if (el.isIntersecting) el.target.classList.add('visible');
+    });
+  }, { threshold: 0.15 });
+
+  document.querySelectorAll('.problem-card, .step-row, .why-card, .fade-in').forEach(el => observer.observe(el));
+
+  // DEMO SIMULATION
+  const validators = [
+    { id: 'v1', delay: 400, output: '"YES — clearly bullish"', agree: true },
+    { id: 'v2', delay: 700, output: '"Affirmative, positive"', agree: true },
+    { id: 'v3', delay: 1000, output: '"Yes, bullish signals"', agree: true },
+    { id: 'v4', delay: 1300, output: '"NO — insufficient data"', agree: false },
+    { id: 'v5', delay: 1600, output: '"YES — upward trend"', agree: true },
+  ];
+
+  let running = false;
+  const demoTimeouts = [];
+
+  function clearDemoTimeouts() {
+    demoTimeouts.forEach(tid => clearTimeout(tid));
+    demoTimeouts.length = 0;
+  }
+
+  function runDemo() {
+    if (running) return;
+    clearDemoTimeouts();
+    running = true;
+    document.getElementById('runBtn').disabled = true;
+    document.getElementById('consensusResult').classList.remove('visible');
+
+    validators.forEach(v => {
+      const card = document.getElementById(v.id);
+      const status = document.getElementById(v.id + '-status');
+      const output = document.getElementById(v.id + '-output');
+      card.className = 'validator-card running';
+      status.textContent = 'Processing...';
+      output.textContent = '';
+      output.style.opacity = '0';
+
+      const validatorTimeout = setTimeout(() => {
+        card.className = 'validator-card ' + (v.agree ? 'agreed' : 'disagree');
+        status.textContent = v.agree ? '✓ AGREES' : '✗ DIFFERS';
+        output.textContent = v.output;
+        output.style.opacity = '1';
+
+        if (v.id === 'v5') {
+          const finishTimeout = setTimeout(() => {
+            document.getElementById('consensusResult').classList.add('visible');
+            running = false;
+            document.getElementById('runBtn').disabled = false;
+          }, 600);
+          demoTimeouts.push(finishTimeout);
+        }
+      }, v.delay);
+      demoTimeouts.push(validatorTimeout);
+    });
+  }
+
+  function resetDemo() {
+    clearDemoTimeouts();
+    running = false;
+    document.getElementById('runBtn').disabled = false;
+    document.getElementById('consensusResult').classList.remove('visible');
+    validators.forEach(v => {
+      const card = document.getElementById(v.id);
+      card.className = 'validator-card';
+      document.getElementById(v.id + '-status').textContent = 'Idle';
+      document.getElementById(v.id + '-output').textContent = '';
+      document.getElementById(v.id + '-output').style.opacity = '0';
+    });
+  }
+</script>
+</body>
+</html>
